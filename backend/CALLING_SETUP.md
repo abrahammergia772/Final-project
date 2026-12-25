@@ -1,6 +1,6 @@
 # Audio and video calling setup
 
-The app supports authenticated one-to-one and group calls for all roles. It supports either Jitsi as a Service (JaaS) or a separately deployed private JWT-authenticated Jitsi server. It does not support authenticating JaaS calls through `meet.jit.si`.
+The app supports authenticated one-to-one and group calls for all roles. It supports either Jitsi as a Service (JaaS) or a separately deployed private JWT-authenticated Jitsi server. If the configured domain is `meet.jit.si` or `8x8.vc` and JaaS keys are not set, video calls open on `meet.jit.si` instead of refusing. That public server does not enforce the hospital's invitation token.
 
 Users find participants by exact account email, select up to 20 people, and choose audio or video. Invitations appear while recipients are signed in with the app open, normally within eight seconds. No offline push is provided. The caller leaving ends invitations; invitations expire after one hour. Audio calls start with the camera muted.
 

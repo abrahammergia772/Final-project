@@ -57,8 +57,18 @@ def test_jaas_fails_closed_if_configuration_invalid(setup, monkeypatch):
     assert client.post('/calls', headers=doctor, json={'recipients':['nurse'], 'mode':'video'}).status_code == 503
 
 
-def test_public_jitsi_rejected_in_private_mode(setup, monkeypatch):
+def test_public_jitsi_opens_a_meeting(setup, monkeypatch):
     client, db = setup
+    monkeypatch.delenv('CALL_PROVIDER', raising=False)
+    monkeypatch.delenv('JAAS_APP_ID', raising=False)
+    monkeypatch.delenv('JAAS_KEY_ID', raising=False)
+    monkeypatch.delenv('JAAS_PRIVATE_KEY', raising=False)
     monkeypatch.setenv('JITSI_DOMAIN', 'meet.jit.si')
-    result = client.post('/calls', headers=auth('doc','doctor'), json={'recipients':['nurse'], 'mode':'audio'})
-    assert result.status_code == 503 and 'JaaS' in result.json()['detail']
+    doctor = auth('doc', 'doctor')
+    created = client.post('/calls', headers=doctor, json={'recipients':['nurse'], 'mode':'video'})
+    assert created.status_code == 200
+    joined = client.post('/calls/' + created.json()['call_id'] + '/join', headers=doctor)
+    assert joined.status_code == 200
+    body = joined.json()
+    assert body['provider'] == 'public' and body['domain'] == 'meet.jit.si' and body['token'] == ''
+    assert body['room'].startswith('wsh-') and body['mode'] == 'video'

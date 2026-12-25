@@ -111,6 +111,7 @@
   }
   function jitsiScript(domain, provider, appId) {
     return new Promise(function (resolve, reject) {
+      if (provider === 'public') domain = 'meet.jit.si';
       if (!/^[a-z0-9][a-z0-9.:-]*$/i.test(domain) ||
           (provider === 'jaas' && (domain !== '8x8.vc' || !/^vpaas-magic-cookie-[a-z0-9_-]+$/i.test(appId)))) {
         reject(new Error('Invalid Jitsi server configuration.')); return;
@@ -134,12 +135,14 @@
       var target = el('callMeeting'); if (!target) return;
       target.hidden = false; target.replaceChildren();
       currentCall = id;
-      conference = new JitsiMeetExternalAPI(data.domain, {
-        roomName: data.room, jwt: data.token, parentNode: target, width: '100%', height: 560,
+      var options = {
+        roomName: data.room, parentNode: target, width: '100%', height: 560,
         userInfo: {displayName: data.name},
-        configOverwrite: {startWithVideoMuted: data.mode === 'audio', prejoinPageEnabled: true},
+        configOverwrite: {startWithVideoMuted: data.mode === 'audio', prejoinPageEnabled: true, prejoinConfig: {enabled: true}},
         interfaceConfigOverwrite: {MOBILE_APP_PROMO: false}
-      });
+      };
+      if (data.token) options.jwt = data.token;
+      conference = new JitsiMeetExternalAPI(data.domain, options);
       conference.addListener('readyToClose', function () { leaveMeeting(); });
       el('callEnd').hidden = false;
       message('Use the Jitsi controls to mute, turn your camera on or off, and leave.');

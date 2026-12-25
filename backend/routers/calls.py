@@ -31,36 +31,68 @@ def _client():
     return client
 
 
+PUBLIC_JITSI = {"meet.jit.si", "8x8.vc"}
+
+
+def _domain():
+    raw = os.getenv("JITSI_DOMAIN", "").strip().lower()
+    raw = re.sub(r"^https?://", "", raw).rstrip("/")
+    return raw
+
+
+def _public():
+    return {"provider": "public", "domain": "meet.jit.si", "app_id": "", "secret": ""}
+
+
+def _jaas(required: bool):
+    app_id = os.getenv("JAAS_APP_ID", "").strip()
+    kid = os.getenv("JAAS_KEY_ID", "").strip()
+    pem = os.getenv("JAAS_PRIVATE_KEY", "").strip().replace("\\n", "\n")
+    if not app_id and not kid and not pem:
+        if required:
+            raise HTTPException(503, "JaaS is not configured. Set JAAS_APP_ID, JAAS_KEY_ID and JAAS_PRIVATE_KEY on the backend.")
+        return None
+    if (not re.fullmatch(r"vpaas-magic-cookie-[A-Za-z0-9_-]+", app_id)
+            or not kid.startswith(app_id + "/")
+            or not re.fullmatch(re.escape(app_id) + r"/[A-Za-z0-9_-]+", kid)
+            or not pem):
+        if required:
+            raise HTTPException(503, "JaaS is not configured. Set JAAS_APP_ID, JAAS_KEY_ID and JAAS_PRIVATE_KEY on the backend.")
+        return None
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        key = serialization.load_pem_private_key(pem.encode(), password=None)
+        if not isinstance(key, rsa.RSAPrivateKey) or key.key_size < 2048:
+            raise ValueError("RSA key must be at least 2048 bits")
+    except (ImportError, ValueError, TypeError) as exc:
+        if required:
+            raise HTTPException(503, "JaaS private key is invalid or its signing dependency is unavailable.") from exc
+        return None
+    return {"provider": "jaas", "domain": "8x8.vc", "app_id": app_id, "kid": kid, "key": key}
+
+
 def _jitsi():
     provider = os.getenv("CALL_PROVIDER", "private").strip().lower()
+    domain = _domain()
     if provider == "jaas":
-        app_id = os.getenv("JAAS_APP_ID", "").strip()
-        kid = os.getenv("JAAS_KEY_ID", "").strip()
-        pem = os.getenv("JAAS_PRIVATE_KEY", "").strip().replace("\\n", "\n")
-        if (not re.fullmatch(r"vpaas-magic-cookie-[A-Za-z0-9_-]+", app_id)
-                or not kid.startswith(app_id + "/")
-                or not re.fullmatch(re.escape(app_id) + r"/[A-Za-z0-9_-]+", kid)
-                or not pem):
-            raise HTTPException(503, "JaaS is not configured. Set JAAS_APP_ID, JAAS_KEY_ID and JAAS_PRIVATE_KEY on the backend.")
-        try:
-            from cryptography.hazmat.primitives import serialization
-            from cryptography.hazmat.primitives.asymmetric import rsa
-            key = serialization.load_pem_private_key(pem.encode(), password=None)
-            if not isinstance(key, rsa.RSAPrivateKey) or key.key_size < 2048:
-                raise ValueError("RSA key must be at least 2048 bits")
-        except (ImportError, ValueError, TypeError) as exc:
-            raise HTTPException(503, "JaaS private key is invalid or its signing dependency is unavailable.") from exc
-        return {"provider": "jaas", "domain": "8x8.vc", "app_id": app_id, "kid": kid, "key": key}
-    if provider != "private":
-        raise HTTPException(503, "Unknown call provider. Use private or jaas.")
-    domain = os.getenv("JITSI_DOMAIN", "").strip().lower()
+        return _jaas(True)
+    if provider not in {"private", "public", ""}:
+        raise HTTPException(503, "Unknown call provider. Use private, public, or jaas.")
+    if provider == "public" or domain in PUBLIC_JITSI:
+        return _jaas(False) or _public()
     app_id = os.getenv("JITSI_APP_ID", "").strip()
     secret = os.getenv("JITSI_APP_SECRET", "").strip()
-    if domain in {"meet.jit.si", "8x8.vc"}:
-        raise HTTPException(503, "This provider is not a private Jitsi server. For JaaS set CALL_PROVIDER=jaas.")
     if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?", domain) or not app_id or not secret:
         raise HTTPException(503, "Calling is not configured. Configure a private JWT-authenticated Jitsi server first.")
     return {"provider": "private", "domain": domain, "app_id": app_id, "secret": secret}
+
+
+def call_status() -> str:
+    try:
+        return _jitsi()["provider"]
+    except Exception:
+        return "unconfigured"
 
 
 def _now():
@@ -193,10 +225,12 @@ def join_call(call_id: str, user=Depends(current_user)):
     # Recheck host after acceptance to reduce races with ending a call.
     _row(client, call_id, row["caller_id"])
     is_jaas = config["provider"] == "jaas"
+    token = "" if config["provider"] == "public" else _jwt(
+        config, row["room"], person, row["expires_at"], str(person["id"]) == row["caller_id"])
     return {"domain": config["domain"], "provider": config["provider"],
             "app_id": config["app_id"] if is_jaas else "",
             "room": (config["app_id"] + "/" if is_jaas else "") + row["room"], "mode": row["mode"],
-            "token": _jwt(config, row["room"], person, row["expires_at"], str(person["id"]) == row["caller_id"]),
+            "token": token,
             "name": person.get("name") or "Hospital user"}
 
 

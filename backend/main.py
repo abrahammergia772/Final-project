@@ -32,6 +32,7 @@ from groq_client import configured as groq_configured, model_name as groq_model_
 from mailer import configured as mail_configured, key_shape as mail_key_shape, provider_name as mail_provider
 from sms import configured as sms_configured, live_account as sms_live
 from routers import auth, clinical, interaction, lab, vitals, inventory, appointment, chatbot, data, payments, reports, calls
+from routers.calls import call_status
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("mediq")
@@ -115,7 +116,8 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "version": "2.0.46", "groq": groq_configured(), "mail": mail_configured(),
+    return {"status": "ok", "version": "2.0.47", "groq": groq_configured(), "mail": mail_configured(),
+            "calls": call_status(),
             "google": bool(os.getenv("GOOGLE_CLIENT_ID", "").strip() or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()),
             "sms": sms_configured(),
             "sms_live": sms_live(),
