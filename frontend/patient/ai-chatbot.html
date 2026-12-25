@@ -44,6 +44,17 @@
 }
 #aiFloat .ai-head h3 { margin: 0; font-size: 16px; color: #fff; }
 #aiFloat .ai-head .btn-secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+#aiFloat .ai-head-left, #aiFloat .ai-head-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#aiFloat .ai-head h3 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#aiFloat .ai-iconbtn { width: 36px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 10px; cursor: pointer; }
+#aiFloat .ai-iconbtn svg { width: 18px; height: 18px; }
+#aiFloat .ai-history { display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 16px; background: var(--white); }
+#aiFloat.is-history .ai-history { display: block; }
+#aiFloat.is-history #chatArea, #aiFloat.is-history .ai-foot { display: none; }
+#aiFloat.is-history #voiceHints { display: none !important; }
+#aiFloat .ai-hist-item { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); color: var(--dark); font: inherit; font-size: 14px; cursor: pointer; }
+#aiFloat .ai-hist-item small { display: block; margin-top: 2px; font-size: 12px; color: var(--dark); opacity: .75; }
+#aiFloat .ai-hist-empty { color: var(--dark); font-size: 14px; padding: 6px 2px; }
 #aiFloat #chatArea { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 #aiFloat .ai-foot { flex-shrink: 0; padding: 12px 16px 14px; border-top: 1px solid #E5E7EB; }
 #aiFloat .ai-foot .flex { flex-wrap: nowrap !important; align-items: center; }
@@ -73,9 +84,16 @@
 
 <div class="card" id="aiFloat" style="padding:0">
   <div class="ai-head">
-    <h3>Hospital AI Assistant</h3>
-    <button class="btn btn-secondary btn-sm" id="btnClose" type="button">Close</button>
+    <div class="ai-head-left">
+      <button type="button" class="ai-iconbtn" id="btnHistory" aria-label="Chat history" title="Chat history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <h3>Hospital AI Assistant</h3>
+    </div>
+    <div class="ai-head-right">
+      <button type="button" class="ai-iconbtn" id="btnNewChat" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="btn btn-secondary btn-sm" id="btnClose" type="button">Close</button>
+    </div>
   </div>
+  <div id="aiHistory" class="ai-history" aria-label="Chat history"></div>
   <div id="chatArea" class="chat-area" style="background:#F9FAFB"></div>
   <div class="ai-foot">
     <div class="flex" style="gap:10px;width:100%">
@@ -180,8 +198,23 @@ document.addEventListener("DOMContentLoaded", () => {
   checkSession(); checkRoleAccess("patient"); initLayout(); loadPageData();
 });
 function loadPageData() {
+  aiChat = aiNewChat();
   var floatEl = document.getElementById("aiFloat");
   var launcher = document.getElementById("aiLauncher");
+  var GREETING = "Hello. I am the Wolaita Sodo Hospital voice assistant. Use the microphone to talk. A reply is not read aloud until you tap the play icon in front of it. This is not a diagnosis.";
+  document.getElementById("btnHistory").addEventListener("click", function () {
+    var open = !floatEl.classList.contains("is-history");
+    floatEl.classList.toggle("is-history", open);
+    if (open) aiRenderHistory(function (c) { floatEl.classList.remove("is-history"); aiShowChat(c); });
+  });
+  document.getElementById("btnNewChat").addEventListener("click", function () {
+    floatEl.classList.remove("is-history");
+    aiChat = aiNewChat();
+    CHAT_TURNS = [];
+    if (window.VoiceAssistant) VoiceAssistant.reset();
+    document.getElementById("chatArea").innerHTML = "";
+    addMsg("ai", GREETING);
+  });
   document.getElementById("btnClose").addEventListener("click", function () { floatEl.hidden = true; launcher.hidden = false; });
   launcher.addEventListener("click", function () { floatEl.hidden = false; launcher.hidden = true; });
   var topEl = document.getElementById("topbar");
@@ -445,7 +478,32 @@ function openChatYouTube(v) {
     }
   });
 }
-function addMsg(who, html) {
+var AI_CHAT_MAX = 30;
+var aiChat = null;
+function aiStoreKey() {
+  var s = getSession();
+  return "mediq_ai_chats_" + ((s && s.user_id) || "anon");
+}
+function aiLoadChats() {
+  try { return JSON.parse(localStorage.getItem(aiStoreKey())) || []; } catch (e) { return []; }
+}
+function aiSaveChats(list) {
+  try { localStorage.setItem(aiStoreKey(), JSON.stringify(list.slice(0, AI_CHAT_MAX))); } catch (e) {}
+}
+function aiNewChat() {
+  return { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), msgs: [], turns: [] };
+}
+function aiPersist() {
+  if (!aiChat) return;
+  var list = aiLoadChats().filter(function (c) { return c.id !== aiChat.id; });
+  var first = aiChat.msgs.find(function (m) { return m.who === "user"; });
+  if (first) {
+    var title = (new DOMParser().parseFromString(first.html, "text/html").body.textContent || "").trim().slice(0, 48) || "Chat";
+    list.unshift({ id: aiChat.id, title: title, updated: Date.now(), msgs: aiChat.msgs, turns: CHAT_TURNS.slice(-12) });
+  }
+  aiSaveChats(list);
+}
+function aiRender(who, html) {
   const area = document.getElementById("chatArea");
   const div = document.createElement("div");
   div.className = "chat-msg " + who;
@@ -459,6 +517,42 @@ function addMsg(who, html) {
   div.appendChild(body);
   area.appendChild(div);
   area.scrollTop = area.scrollHeight;
+}
+function addMsg(who, html) {
+  if (!aiChat) aiChat = aiNewChat();
+  aiRender(who, html);
+  aiChat.msgs.push({ who: who, html: html });
+  aiPersist();
+}
+function aiShowChat(chat) {
+  aiChat = { id: chat.id, msgs: [], turns: [] };
+  CHAT_TURNS = (chat.turns || []).slice();
+  if (window.VoiceAssistant) VoiceAssistant.reset();
+  document.getElementById("chatArea").innerHTML = "";
+  (chat.msgs || []).forEach(function (m) { aiRender(m.who, m.html); aiChat.msgs.push(m); });
+}
+function aiRenderHistory(onPick) {
+  const box = document.getElementById("aiHistory");
+  box.innerHTML = "";
+  const list = aiLoadChats();
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.className = "ai-hist-empty";
+    empty.textContent = "No earlier chats yet.";
+    box.appendChild(empty);
+    return;
+  }
+  list.forEach(function (c) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ai-hist-item";
+    b.textContent = c.title || "Chat";
+    const d = document.createElement("small");
+    d.textContent = new Date(c.updated || Date.now()).toLocaleDateString();
+    b.appendChild(d);
+    b.addEventListener("click", function () { onPick(c); });
+    box.appendChild(b);
+  });
 }
 
 </script>
