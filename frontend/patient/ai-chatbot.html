@@ -56,6 +56,74 @@
   body.ai-page #aiFloat > .panel-header,
   body.ai-page #voiceHints { flex-shrink: 0; }
 }
+/* Floating assistant (ShopAI-style), in the hospital's solid colours. No gradient, no shadow. */
+#aiFloat {
+  position: fixed !important;
+  right: 16px;
+  bottom: 16px;
+  width: min(380px, calc(100vw - 32px));
+  height: min(600px, calc(100vh - 32px));
+  height: min(600px, calc(100dvh - 32px));
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 900;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  overflow: hidden;
+}
+#aiFloat > .panel-header:first-child {
+  background: #11212D;
+  border-bottom: none;
+  color: #fff;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+}
+#aiFloat > .panel-header:first-child h3 { color: #fff; }
+#aiFloat > .panel-header:first-child .voice-subtitle { color: #CCD0CF; }
+#aiFloat > .panel-header:first-child .btn-secondary {
+  background: transparent; color: #fff; border-color: rgba(255,255,255,.45);
+}
+#aiFloat > .panel-header:first-child .ai-icon { background: rgba(255,255,255,.12) !important; color: #fff !important; }
+#aiFloat > .panel-header:first-child #btnClose { margin-left: auto; }
+#aiFloat #chatArea { min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+#aiFloat > .panel-header:last-child { flex-shrink: 0; }
+#aiLauncher {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: #11212D;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+#aiLauncher svg { width: 20px; height: 20px; }
+body.ai-hidden #aiLauncher { display: inline-flex; }
+body.ai-hidden #aiFloat { display: none !important; }
+.ai-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
+.ai-intro .ai-intro-text { flex: 1 1 220px; min-width: 0; }
+.ai-intro h3 { margin: 0 0 4px; font-size: 16px; }
+@media (max-width: 768px) {
+  body.ai-page #aiFloat {
+    left: 8px !important; right: 8px !important;
+    top: var(--ai-top, 150px) !important; bottom: auto !important;
+    width: auto !important;
+  }
+  body.ai-page #aiLauncher { right: 8px; }
+  body.ai-page .ai-intro { margin: 8px; }
+}
 </style>
 </head>
 <body class="ai-page">
@@ -65,13 +133,20 @@
 <header class="topbar" id="topbar" data-title="AI Health Assistant"></header>
 <section class="page-body">
 
-<div class="card" id="aiFloat" style="display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:520px;padding:0">
+<div class="card ai-intro">
+  <div class="stat-icon ai-icon" style="background:#F5F3FF;color:#7C3AED;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
+  <div class="ai-intro-text"><h3>Hospital AI Assistant</h3><div class="text-sm">Voice assistant: book, cancel, bills, and the same help as this chat</div></div>
+  <button class="btn btn-primary btn-sm" id="btnOpen" type="button">Open assistant</button>
+</div>
+
+<div class="card" id="aiFloat" style="display:flex;flex-direction:column;padding:0">
   <div class="panel-header">
-    <div class="flex" style="gap:12px"><div class="stat-icon" style="background:#F5F3FF;color:#7C3AED;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
+    <div class="flex" style="gap:12px"><div class="stat-icon ai-icon" style="width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
       <div><h3 style="font-size:16px">Hospital AI Assistant</h3><div class="text-sm voice-subtitle">Voice assistant: book, cancel, bills, and the same help as this chat</div></div></div>
     <div class="flex" style="gap:8px">
       <button class="btn btn-secondary btn-sm" id="btnClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M18 6L6 18M6 6l12 12"/></svg> Clear</button>
       <button class="btn btn-secondary btn-sm" id="btnSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg> Save</button>
+      <button class="btn btn-secondary btn-sm" id="btnClose" type="button">Close</button>
     </div>
   </div>
   <div id="chatArea" class="chat-area" style="flex:1;overflow-y:auto;background:#F9FAFB"></div>
@@ -85,6 +160,7 @@
 
 </section>
 </main>
+<button type="button" id="aiLauncher" aria-label="Open AI Assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg><span>AI Assistant</span></button>
 <div id="modalContainer"></div>
 <div id="toastContainer"></div>
 <script src="../assets/js/config.js"></script>
@@ -468,6 +544,12 @@ function addMsg(who, html) {
   window.addEventListener("load", fitTop);
   document.addEventListener("DOMContentLoaded", function () {
     fitTop();
+    var close = document.getElementById("btnClose");
+    if (close) close.addEventListener("click", function () { document.body.classList.add("ai-hidden"); });
+    var open1 = document.getElementById("btnOpen");
+    if (open1) open1.addEventListener("click", function () { document.body.classList.remove("ai-hidden"); });
+    var open2 = document.getElementById("aiLauncher");
+    if (open2) open2.addEventListener("click", function () { document.body.classList.remove("ai-hidden"); });
     var tb = document.getElementById("topbar");
     if (tb && window.ResizeObserver) new ResizeObserver(fitTop).observe(tb);
   });
