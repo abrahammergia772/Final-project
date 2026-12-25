@@ -21,16 +21,23 @@
 /* Phones: the assistant floats as a fixed panel under the top bar.
    The page does not scroll; only the message list scrolls inside the panel. */
 @media (max-width: 768px) {
-  body.ai-page { overflow: hidden; height: 100%; overscroll-behavior: none; }
+  /* Pin the page so focusing the input cannot shift it under the top bar. */
+  html, body.ai-page { height: 100%; overflow: hidden; }
+  body.ai-page {
+    position: fixed; inset: 0; width: 100%;
+    overscroll-behavior: none;
+  }
   body.ai-page .main-content { min-height: 0 !important; }
   body.ai-page .page-body { padding: 0 !important; }
+  /* Size to the visible screen (dvh), so the input is not hidden under the browser's bottom bar. */
   body.ai-page #aiFloat {
     position: fixed !important;
     top: var(--ai-top, 150px) !important;
     left: 8px !important;
     right: 8px !important;
-    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-    height: auto !important;
+    bottom: auto !important;
+    height: calc(100vh - var(--ai-top, 150px) - 8px) !important;
+    height: calc(100dvh - var(--ai-top, 150px) - 8px - env(safe-area-inset-bottom, 0px)) !important;
     min-height: 0 !important;
     margin: 0 !important;
     z-index: 900;
