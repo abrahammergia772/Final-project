@@ -17,114 +17,6 @@
 <link rel="stylesheet" href="../assets/css/modules.css?v=3" />
 
   <script src="../assets/js/theme.js?v=2"></script><link rel="stylesheet" href="../assets/css/glass-theme.css?v=1" />
-<style>
-/* Phones: the assistant floats as a fixed panel under the top bar.
-   The page does not scroll; only the message list scrolls inside the panel. */
-@media (max-width: 768px) {
-  /* Pin the page so focusing the input cannot shift it under the top bar. */
-  html, body.ai-page { height: 100%; overflow: hidden; }
-  body.ai-page {
-    position: fixed; inset: 0; width: 100%;
-    overscroll-behavior: none;
-  }
-  body.ai-page .main-content { min-height: 0 !important; }
-  body.ai-page .page-body { padding: 0 !important; }
-  /* Size to the visible screen (dvh), so the input is not hidden under the browser's bottom bar. */
-  body.ai-page #aiFloat {
-    position: fixed !important;
-    top: var(--ai-top, 150px) !important;
-    left: 8px !important;
-    right: 8px !important;
-    bottom: auto !important;
-    height: calc(100vh - var(--ai-top, 150px) - 8px) !important;
-    height: calc(100dvh - var(--ai-top, 150px) - 8px - env(safe-area-inset-bottom, 0px)) !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    z-index: 900;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--white);
-    overflow: hidden;
-  }
-  body.ai-page #chatArea {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-  body.ai-page #aiFloat > .panel-header,
-  body.ai-page #voiceHints { flex-shrink: 0; }
-}
-/* Floating assistant (ShopAI-style), in the hospital's solid colours. No gradient, no shadow. */
-#aiFloat {
-  position: fixed !important;
-  right: 16px;
-  bottom: 16px;
-  width: min(380px, calc(100vw - 32px));
-  height: min(600px, calc(100vh - 32px));
-  height: min(600px, calc(100dvh - 32px));
-  margin: 0 !important;
-  padding: 0 !important;
-  z-index: 900;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--white);
-  overflow: hidden;
-}
-#aiFloat > .panel-header:first-child {
-  background: #11212D;
-  border-bottom: none;
-  color: #fff;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px 16px;
-}
-#aiFloat > .panel-header:first-child h3 { color: #fff; }
-#aiFloat > .panel-header:first-child .voice-subtitle { color: #CCD0CF; }
-#aiFloat > .panel-header:first-child .btn-secondary {
-  background: transparent; color: #fff; border-color: rgba(255,255,255,.45);
-}
-#aiFloat > .panel-header:first-child .ai-icon { background: rgba(255,255,255,.12) !important; color: #fff !important; }
-#aiFloat > .panel-header:first-child #btnClose { margin-left: auto; }
-#aiFloat #chatArea { min-height: 0; flex: 1 1 auto; overflow-y: auto; }
-#aiFloat > .panel-header:last-child { flex-shrink: 0; }
-#aiLauncher {
-  display: none;
-  position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 900;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 18px;
-  border: none;
-  border-radius: 999px;
-  background: #11212D;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-}
-#aiLauncher svg { width: 20px; height: 20px; }
-body.ai-hidden #aiLauncher { display: inline-flex; }
-body.ai-hidden #aiFloat { display: none !important; }
-.ai-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
-.ai-intro .ai-intro-text { flex: 1 1 220px; min-width: 0; }
-.ai-intro h3 { margin: 0 0 4px; font-size: 16px; }
-@media (max-width: 768px) {
-  body.ai-page #aiFloat {
-    left: 8px !important; right: 8px !important;
-    top: var(--ai-top, 150px) !important; bottom: auto !important;
-    width: auto !important;
-  }
-  body.ai-page #aiLauncher { right: 8px; }
-  body.ai-page .ai-intro { margin: 8px; }
-}
-</style>
 </head>
 <body class="ai-page">
 <aside class="sidebar" id="sidebar"></aside>
@@ -132,35 +24,70 @@ body.ai-hidden #aiFloat { display: none !important; }
 <main class="main-content" id="mainContent">
 <header class="topbar" id="topbar" data-title="AI Health Assistant"></header>
 <section class="page-body">
+<style>
+/* Floating assistant. Solid hospital colours, no gradient, no shadow.
+   Page-scoped rules use :has(), so they stop applying when the page is left. */
+#aiFloat {
+  position: fixed; right: 16px; bottom: 16px;
+  width: min(380px, calc(100vw - 32px));
+  height: min(600px, calc(100vh - 32px));
+  height: min(600px, calc(100dvh - 32px));
+  margin: 0; padding: 0; z-index: 900;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--white); overflow: hidden;
+}
+#aiFloat[hidden] { display: none; }
+#aiFloat .ai-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px; background: #11212D; color: #fff; flex-shrink: 0;
+}
+#aiFloat .ai-head h3 { margin: 0; font-size: 16px; color: #fff; }
+#aiFloat .ai-head .btn-secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+#aiFloat #chatArea { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#aiFloat .ai-foot { flex-shrink: 0; padding: 12px 16px 14px; border-top: 1px solid #E5E7EB; }
+#aiFloat .ai-foot .flex { flex-wrap: nowrap !important; align-items: center; }
+#aiFloat #chatInput { min-width: 0 !important; flex: 1 1 auto; }
+#aiFloat #btnSend, #aiFloat #btnSpeak, #aiFloat #btnVoiceSound { flex-shrink: 0; }
+@media (max-width: 420px) { #aiFloat .ai-send-label { display: none; } }
+#aiLauncher {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 900;
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px;
+  border: none; border-radius: 999px; background: #11212D; color: #fff;
+  font: inherit; font-weight: 600; font-size: 15px; cursor: pointer;
+}
+#aiLauncher[hidden] { display: none; }
+#aiLauncher svg { width: 20px; height: 20px; }
+@media (max-width: 768px) {
+  body:has(#aiFloat) { position: fixed; inset: 0; width: 100%; overflow: hidden; overscroll-behavior: none; }
+  .main-content:has(#aiFloat) { min-height: 0 !important; }
+  .page-body:has(#aiFloat) { padding: 0 !important; }
+  #aiFloat {
+    top: var(--ai-top, 150px); left: 8px; right: 8px; bottom: auto; width: auto;
+    height: calc(100vh - var(--ai-top, 150px) - 8px);
+    height: calc(100dvh - var(--ai-top, 150px) - 8px);
+  }
+  #aiLauncher { right: 8px; }
+}
+</style>
 
-<div class="card ai-intro">
-  <div class="stat-icon ai-icon" style="background:#F5F3FF;color:#7C3AED;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
-  <div class="ai-intro-text"><h3>Hospital AI Assistant</h3><div class="text-sm">Voice assistant: book, cancel, bills, and the same help as this chat</div></div>
-  <button class="btn btn-primary btn-sm" id="btnOpen" type="button">Open assistant</button>
-</div>
-
-<div class="card" id="aiFloat" style="display:flex;flex-direction:column;padding:0">
-  <div class="panel-header">
-    <div class="flex" style="gap:12px"><div class="stat-icon ai-icon" style="width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
-      <div><h3 style="font-size:16px">Hospital AI Assistant</h3><div class="text-sm voice-subtitle">Voice assistant: book, cancel, bills, and the same help as this chat</div></div></div>
-    <div class="flex" style="gap:8px">
-      <button class="btn btn-secondary btn-sm" id="btnClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M18 6L6 18M6 6l12 12"/></svg> Clear</button>
-      <button class="btn btn-secondary btn-sm" id="btnSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg> Save</button>
-      <button class="btn btn-secondary btn-sm" id="btnClose" type="button">Close</button>
-    </div>
+<div class="card" id="aiFloat" style="padding:0">
+  <div class="ai-head">
+    <h3>Hospital AI Assistant</h3>
+    <button class="btn btn-secondary btn-sm" id="btnClose" type="button">Close</button>
   </div>
-  <div id="chatArea" class="chat-area" style="flex:1;overflow-y:auto;background:#F9FAFB"></div>
-  <div class="panel-header" style="border-top:1px solid #E5E7EB;border-bottom:none">
+  <div id="chatArea" class="chat-area" style="background:#F9FAFB"></div>
+  <div class="ai-foot">
     <div class="flex" style="gap:10px;width:100%">
       <input class="form-control" id="chatInput" placeholder="Speak or type: book an appointment, cancel my appointment, show my bills">
-      <button class="btn btn-primary" id="btnSend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg> Send</button>
+      <button class="btn btn-primary" id="btnSend" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span class="ai-send-label">Send</span></button>
     </div>
   </div>
 </div>
 
+<button type="button" id="aiLauncher" hidden aria-label="Open AI Assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg><span>AI Assistant</span></button>
 </section>
 </main>
-<button type="button" id="aiLauncher" aria-label="Open AI Assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg><span>AI Assistant</span></button>
 <div id="modalContainer"></div>
 <div id="toastContainer"></div>
 <script src="../assets/js/config.js"></script>
@@ -253,15 +180,19 @@ document.addEventListener("DOMContentLoaded", () => {
   checkSession(); checkRoleAccess("patient"); initLayout(); loadPageData();
 });
 function loadPageData() {
+  var floatEl = document.getElementById("aiFloat");
+  var launcher = document.getElementById("aiLauncher");
+  document.getElementById("btnClose").addEventListener("click", function () { floatEl.hidden = true; launcher.hidden = false; });
+  launcher.addEventListener("click", function () { floatEl.hidden = false; launcher.hidden = true; });
+  var topEl = document.getElementById("topbar");
+  var fitAiTop = function () {
+    if (topEl) document.documentElement.style.setProperty("--ai-top", (Math.ceil(topEl.getBoundingClientRect().bottom) + 12) + "px");
+  };
+  fitAiTop();
+  window.addEventListener("resize", fitAiTop);
+  if (topEl && window.ResizeObserver) new ResizeObserver(fitAiTop).observe(topEl);
   document.getElementById("btnSend").addEventListener("click", sendMsg);
   document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendMsg(); });
-  document.getElementById("btnClear").addEventListener("click", () => {
-    CHAT_TURNS = [];
-    if (window.VoiceAssistant) VoiceAssistant.reset();
-    document.getElementById("chatArea").innerHTML = "";
-    addMsg("ai", "Hello. I am the Wolaita Sodo Hospital voice assistant. Use the microphone to talk. A reply is not read aloud until you tap the play icon in front of it. This is not a diagnosis.");
-  });
-  document.getElementById("btnSave").addEventListener("click", () => showToast("Conversation saved to your records","success"));
   // Load curated videos so the AI can suggest related educational videos
   apiFetch(CONFIG.ENDPOINTS.VIDEOS).then(r => { if (r.ok) VIDS = r.data.items; });
   // Intro message
@@ -532,28 +463,5 @@ function addMsg(who, html) {
 
 </script>
 
-<script src="../assets/js/i18n.js?v=19"></script><script>
-// Keep the floating assistant directly under the top bar on phones.
-(function () {
-  function fitTop() {
-    var tb = document.getElementById("topbar");
-    if (!tb) return;
-    document.documentElement.style.setProperty("--ai-top", (Math.ceil(tb.getBoundingClientRect().bottom) + 12) + "px");
-  }
-  window.addEventListener("resize", fitTop);
-  window.addEventListener("load", fitTop);
-  document.addEventListener("DOMContentLoaded", function () {
-    fitTop();
-    var close = document.getElementById("btnClose");
-    if (close) close.addEventListener("click", function () { document.body.classList.add("ai-hidden"); });
-    var open1 = document.getElementById("btnOpen");
-    if (open1) open1.addEventListener("click", function () { document.body.classList.remove("ai-hidden"); });
-    var open2 = document.getElementById("aiLauncher");
-    if (open2) open2.addEventListener("click", function () { document.body.classList.remove("ai-hidden"); });
-    var tb = document.getElementById("topbar");
-    if (tb && window.ResizeObserver) new ResizeObserver(fitTop).observe(tb);
-  });
-})();
-</script>
-</body>
+<script src="../assets/js/i18n.js?v=19"></script></body>
 </html>
