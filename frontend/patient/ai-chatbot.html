@@ -17,15 +17,48 @@
 <link rel="stylesheet" href="../assets/css/modules.css?v=3" />
 
   <script src="../assets/js/theme.js?v=2"></script><link rel="stylesheet" href="../assets/css/glass-theme.css?v=1" />
+<style>
+/* Phones: the assistant floats as a fixed panel under the top bar.
+   The page does not scroll; only the message list scrolls inside the panel. */
+@media (max-width: 768px) {
+  body.ai-page { overflow: hidden; height: 100%; overscroll-behavior: none; }
+  body.ai-page .main-content { min-height: 0 !important; }
+  body.ai-page .page-body { padding: 0 !important; }
+  body.ai-page #aiFloat {
+    position: fixed !important;
+    top: var(--ai-top, 150px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    z-index: 900;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--white);
+    overflow: hidden;
+  }
+  body.ai-page #chatArea {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.ai-page #aiFloat > .panel-header,
+  body.ai-page #voiceHints { flex-shrink: 0; }
+}
+</style>
 </head>
-<body>
+<body class="ai-page">
 <aside class="sidebar" id="sidebar"></aside>
 <div class="mobile-overlay" id="mobileOverlay"></div>
 <main class="main-content" id="mainContent">
 <header class="topbar" id="topbar" data-title="AI Health Assistant"></header>
 <section class="page-body">
 
-<div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:520px;padding:0">
+<div class="card" id="aiFloat" style="display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:520px;padding:0">
   <div class="panel-header">
     <div class="flex" style="gap:12px"><div class="stat-icon" style="background:#F5F3FF;color:#7C3AED;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v14"/></svg></div>
       <div><h3 style="font-size:16px">Hospital AI Assistant</h3><div class="text-sm voice-subtitle">Voice assistant: book, cancel, bills, and the same help as this chat</div></div></div>
@@ -416,5 +449,22 @@ function addMsg(who, html) {
 
 </script>
 
-<script src="../assets/js/i18n.js?v=19"></script></body>
+<script src="../assets/js/i18n.js?v=19"></script><script>
+// Keep the floating assistant directly under the top bar on phones.
+(function () {
+  function fitTop() {
+    var tb = document.getElementById("topbar");
+    if (!tb) return;
+    document.documentElement.style.setProperty("--ai-top", (Math.ceil(tb.getBoundingClientRect().bottom) + 12) + "px");
+  }
+  window.addEventListener("resize", fitTop);
+  window.addEventListener("load", fitTop);
+  document.addEventListener("DOMContentLoaded", function () {
+    fitTop();
+    var tb = document.getElementById("topbar");
+    if (tb && window.ResizeObserver) new ResizeObserver(fitTop).observe(tb);
+  });
+})();
+</script>
+</body>
 </html>
